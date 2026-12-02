@@ -849,6 +849,7 @@
                   <option value="Quintal">Quintal (क्विंटल)</option>
                   <option value="Truck / Trolley">Truck / Trolley</option>
                   <option value="Cu.Ft">Cu.Ft (घन फीट)</option>
+                  <option value="Sq.Ft">Sq.Ft (वर्ग फीट)</option>
                   <option value="Brass">Brass (ब्रास)</option>
                   <option value="Pieces / Nos">Pieces / Nos</option>
                   <option value="Rolls / Bundle">Rolls / Bundle</option>
@@ -859,18 +860,18 @@
 
               <div class="field" id="qty-field">
                 <label id="ui-lbl-qty">मात्रा (Qty)</label>
-                <input type="number" id="f-qty" step="any" min="0" inputmode="decimal" placeholder="0" oninput="calcPreview()" />
+                <input type="number" id="f-qty" step="0.001" min="0" inputmode="decimal" placeholder="0" oninput="clampDecimalInput(this); calcPreview()" />
               </div>
 
               <div class="field" id="rate-field">
                 <label id="ui-lbl-rate">दर (Rate ₹)</label>
-                <input type="number" id="f-rate" step="any" min="0" inputmode="decimal" placeholder="0" oninput="calcPreview()" />
+                <input type="number" id="f-rate" step="0.001" min="0" inputmode="decimal" placeholder="0" oninput="clampDecimalInput(this); calcPreview()" />
               </div>
             </div>
 
             <div id="transport-amt-field" class="field hidden" style="margin-bottom: 12px;">
               <label id="ui-lbl-transport-amt">भाड़ा राशि (Amount ₹)</label>
-              <input type="number" id="f-transport-amt" step="any" min="0" inputmode="decimal" placeholder="0" oninput="calcPreview()" />
+              <input type="number" id="f-transport-amt" step="0.001" min="0" inputmode="decimal" placeholder="0" oninput="clampDecimalInput(this); calcPreview()" />
             </div>
           </div>
 
@@ -883,7 +884,7 @@
 
               <div class="field">
                 <label id="ui-lbl-labour-amt">भुगतान राशि (₹)</label>
-                <input type="number" id="f-labour-amt" step="any" min="0" inputmode="decimal" placeholder="0" oninput="calcPreview()" />
+                <input type="number" id="f-labour-amt" step="0.001" min="0" inputmode="decimal" placeholder="0" oninput="clampDecimalInput(this); calcPreview()" />
               </div>
             </div>
           </div>
@@ -951,7 +952,7 @@
 
             <div class="field">
               <label id="ui-lbl-c-amt">राशि (₹)</label>
-              <input type="number" id="c-amount" step="any" min="0" inputmode="decimal" placeholder="50000" />
+              <input type="number" id="c-amount" step="0.001" min="0" inputmode="decimal" placeholder="50000" oninput="clampDecimalInput(this)" />
             </div>
           </div>
 
@@ -996,8 +997,7 @@
         </select>
 
         <select id="sum-preset" onchange="renderSummary()">
-          <option value="all">All Items</option>
-        </select>
+          <option value="all">All Items</option>        </select>
       </div>
 
       <div id="summary-container"></div>
@@ -1105,60 +1105,75 @@
     const STORAGE_KEY_CONTRACTS = 'gn_v1_contracts';
     const STORAGE_KEY_LANG = 'gn_v1_lang';
 
+    const ALL_UNITS = [
+      { val: 'Bags', hi: 'Bags (बोरी)', en: 'Bags' },
+      { val: 'Ton', hi: 'Ton (टन)', en: 'Ton' },
+      { val: 'Kg', hi: 'Kg (किग्रा)', en: 'Kg' },
+      { val: 'Quintal', hi: 'Quintal (क्विंटल)', en: 'Quintal' },
+      { val: 'Truck / Trolley', hi: 'Truck / Trolley', en: 'Truck / Trolley' },
+      { val: 'Cu.Ft', hi: 'Cu.Ft (घन फीट)', en: 'Cu.Ft' },
+      { val: 'Sq.Ft', hi: 'Sq.Ft (वर्ग फीट)', en: 'Sq.Ft' },
+      { val: 'Brass', hi: 'Brass (ब्रास)', en: 'Brass' },
+      { val: 'Pieces / Nos', hi: 'Pieces / Nos', en: 'Pieces / Nos' },
+      { val: 'Rolls / Bundle', hi: 'Rolls / Bundle', en: 'Rolls / Bundle' },
+      { val: 'Litre', hi: 'Litre (लीटर)', en: 'Litre' },
+      { val: 'Other', hi: 'Other', en: 'Other' }
+    ];
+
     const PRESETS = {
       material: [
-        { id: 'cement', hi: 'सीमेंट (Cement)', en: 'Cement', unit: 'Bags' },
-        { id: 'sariya', hi: 'सरिया (Sariya)', en: 'Sariya / Rebar', unit: 'Ton' },
-        { id: 'sand', hi: 'रेत / बालू (Sand)', en: 'Sand', unit: 'Truck / Trolley' },
-        { id: 'gitti', hi: 'गिट्टी (Gitti)', en: 'Gitti / Aggregate', unit: 'Truck / Trolley' },
-        { id: 'bricks', hi: 'ईंटें (Bricks)', en: 'Bricks', unit: 'Pieces / Nos' },
-        { id: 'tile', hi: 'टाइल (Tile)', en: 'Tile', unit: 'Pieces / Nos' },
-        { id: 'dust', hi: 'क्रशर डस्ट (Dust)', en: 'Crusher Dust', unit: 'Cu.Ft' },
-        { id: 'wire_bind', hi: 'बाइंडिंग वायर', en: 'Binding Wire', unit: 'Kg' },
-        { id: 'other_mat', hi: 'अन्य सामग्री', en: 'Other Material', unit: 'Other' }
+        { id: 'cement', hi: 'सीमेंट (Cement)', en: 'Cement', unit: 'Bags', units: ['Bags'] },
+        { id: 'sariya', hi: 'सरिया (Sariya)', en: 'Sariya / Rebar', unit: 'Ton', units: ['Ton', 'Kg', 'Quintal'] },
+        { id: 'sand', hi: 'रेत / बालू (Sand)', en: 'Sand', unit: 'Cu.Ft', units: ['Cu.Ft'] },
+        { id: 'gitti', hi: 'गिट्टी (Gitti)', en: 'Gitti / Aggregate', unit: 'Cu.Ft', units: ['Cu.Ft'] },
+        { id: 'bricks', hi: 'ईंटें (Bricks)', en: 'Bricks', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'tile', hi: 'टाइल (Tile)', en: 'Tile', unit: 'Sq.Ft', units: ['Sq.Ft', 'Pieces / Nos'] },
+        { id: 'dust', hi: 'क्रशर डस्ट (Dust)', en: 'Crusher Dust', unit: 'Cu.Ft', units: ['Cu.Ft'] },
+        { id: 'wire_bind', hi: 'बाइंडिंग वायर', en: 'Binding Wire', unit: 'Kg', units: ['Kg'] },
+        { id: 'other_mat', hi: 'अन्य सामग्री', en: 'Other Material', unit: 'Other', units: ['Bags', 'Ton', 'Kg', 'Cu.Ft', 'Sq.Ft', 'Pieces / Nos', 'Litre', 'Other'] }
       ],
       contractor: [
-        { id: 'plaster', hi: 'प्लास्टर काम', en: 'Plaster Work', unit: 'Other' },
-        { id: 'chunai', hi: 'ईंट चुनाई काम', en: 'Brickwork / Chunai', unit: 'Other' },
-        { id: 'slab', hi: 'लेंटर / छत ढलाई', en: 'Slab Casting', unit: 'Other' },
-        { id: 'foundation', hi: 'नींव काम', en: 'Foundation Work', unit: 'Other' },
-        { id: 'other_cont', hi: 'अन्य ठेका काम', en: 'Other Contractor', unit: 'Other' }
+        { id: 'plaster', hi: 'प्लास्टर काम', en: 'Plaster Work', unit: 'Sq.Ft', units: ['Sq.Ft', 'Other'] },
+        { id: 'chunai', hi: 'ईंट चुनाई काम', en: 'Brickwork / Chunai', unit: 'Sq.Ft', units: ['Sq.Ft', 'Cu.Ft', 'Other'] },
+        { id: 'slab', hi: 'लेंटर / छत ढलाई', en: 'Slab Casting', unit: 'Sq.Ft', units: ['Sq.Ft', 'Other'] },
+        { id: 'foundation', hi: 'नींव काम', en: 'Foundation Work', unit: 'Cu.Ft', units: ['Cu.Ft', 'Sq.Ft', 'Other'] },
+        { id: 'other_cont', hi: 'अन्य ठेका काम', en: 'Other Contractor', unit: 'Other', units: ['Sq.Ft', 'Other'] }
       ],
       transport: [
-        { id: 'freight_trip', hi: 'ट्रक / ट्रॉली भाड़ा', en: 'Truck / Trolley Freight', unit: 'Truck / Trolley' },
-        { id: 'loading', hi: 'लोडिंग / हमाली', en: 'Loading / Unloading', unit: 'Pieces / Nos' },
-        { id: 'auto_pickup', hi: 'पिकअप / ऑटो भाड़ा', en: 'Pickup / Auto', unit: 'Pieces / Nos' },
-        { id: 'other_trans', hi: 'अन्य भाड़ा', en: 'Other Transport', unit: 'Other' }
+        { id: 'freight_trip', hi: 'ट्रक / ट्रॉली भाड़ा', en: 'Truck / Trolley Freight', unit: 'Truck / Trolley', units: ['Truck / Trolley'] },
+        { id: 'loading', hi: 'लोडिंग / हमाली', en: 'Loading / Unloading', unit: 'Pieces / Nos', units: ['Pieces / Nos', 'Bags', 'Ton'] },
+        { id: 'auto_pickup', hi: 'पिकअप / ऑटो भाड़ा', en: 'Pickup / Auto', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'other_trans', hi: 'अन्य भाड़ा', en: 'Other Transport', unit: 'Other', units: ['Truck / Trolley', 'Pieces / Nos', 'Other'] }
       ],
       electricity: [
-        { id: 'wires', hi: 'वायर / केबल', en: 'Wires & Cables', unit: 'Rolls / Bundle' },
-        { id: 'pipes_elec', hi: 'पाइप / कंड्यूट', en: 'Conduit Pipes', unit: 'Pieces / Nos' },
-        { id: 'switches', hi: 'स्विच / सॉकेट', en: 'Switches & Sockets', unit: 'Pieces / Nos' },
-        { id: 'mcb', hi: 'एमसीबी बॉक्स', en: 'MCB Box', unit: 'Pieces / Nos' },
-        { id: 'lights', hi: 'लाइट्स / फिटिंग', en: 'Lights & Fittings', unit: 'Pieces / Nos' },
-        { id: 'other_elec', hi: 'अन्य बिजली सामान', en: 'Other Electrical', unit: 'Other' }
+        { id: 'wires', hi: 'वायर / केबल', en: 'Wires & Cables', unit: 'Rolls / Bundle', units: ['Rolls / Bundle'] },
+        { id: 'pipes_elec', hi: 'पाइप / कंड्यूट', en: 'Conduit Pipes', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'switches', hi: 'स्विच / सॉकेट', en: 'Switches & Sockets', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'mcb', hi: 'एमसीबी बॉक्स', en: 'MCB Box', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'lights', hi: 'लाइट्स / फिटिंग', en: 'Lights & Fittings', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'other_elec', hi: 'अन्य बिजली सामान', en: 'Other Electrical', unit: 'Other', units: ['Pieces / Nos', 'Rolls / Bundle', 'Other'] }
       ],
       plumber: [
-        { id: 'cpvc', hi: 'सीपीवीसी / यूपीवीसी पाइप', en: 'CPVC / UPVC Pipes', unit: 'Pieces / Nos' },
-        { id: 'tank', hi: 'पानी की टंकी', en: 'Water Tank', unit: 'Pieces / Nos' },
-        { id: 'taps', hi: 'नल / फिटिंग्स', en: 'Taps & Fittings', unit: 'Pieces / Nos' },
-        { id: 'other_plumb', hi: 'अन्य प्लंबिंग', en: 'Other Plumbing', unit: 'Other' }
+        { id: 'cpvc', hi: 'सीपीवीसी / यूपीवीसी पाइप', en: 'CPVC / UPVC Pipes', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'tank', hi: 'पानी की टंकी', en: 'Water Tank', unit: 'Pieces / Nos', units: ['Pieces / Nos', 'Litre'] },
+        { id: 'taps', hi: 'नल / फिटिंग्स', en: 'Taps & Fittings', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'other_plumb', hi: 'अन्य प्लंबिंग', en: 'Other Plumbing', unit: 'Other', units: ['Pieces / Nos', 'Litre', 'Other'] }
       ],
       furniture: [
-        { id: 'ply', hi: 'प्लाई बोर्ड', en: 'Plywood', unit: 'Pieces / Nos' },
-        { id: 'sunmica', hi: 'सनमाइका', en: 'Laminate / Sunmica', unit: 'Pieces / Nos' },
-        { id: 'wood', hi: 'लकड़ी / सागौन', en: 'Timber / Wood', unit: 'Cu.Ft' },
-        { id: 'hardware', hi: 'कब्जे / ताले / हार्डवेयर', en: 'Hardware', unit: 'Pieces / Nos' },
-        { id: 'other_furn', hi: 'अन्य फर्नीचर', en: 'Other Furniture', unit: 'Other' }
+        { id: 'ply', hi: 'प्लाई बोर्ड', en: 'Plywood', unit: 'Sq.Ft', units: ['Sq.Ft', 'Pieces / Nos'] },
+        { id: 'sunmica', hi: 'सनमाइका', en: 'Laminate / Sunmica', unit: 'Sq.Ft', units: ['Sq.Ft', 'Pieces / Nos'] },
+        { id: 'wood', hi: 'लकड़ी / सागौन', en: 'Timber / Wood', unit: 'Cu.Ft', units: ['Cu.Ft', 'Sq.Ft'] },
+        { id: 'hardware', hi: 'कब्जे / ताले / हार्डवेयर', en: 'Hardware', unit: 'Pieces / Nos', units: ['Pieces / Nos'] },
+        { id: 'other_furn', hi: 'अन्य फर्नीचर', en: 'Other Furniture', unit: 'Other', units: ['Sq.Ft', 'Cu.Ft', 'Pieces / Nos', 'Other'] }
       ],
       putai: [
-        { id: 'putty', hi: 'वॉल पुट्टी', en: 'Wall Putty', unit: 'Bags' },
-        { id: 'primer', hi: 'प्राइमर', en: 'Primer', unit: 'Litre' },
-        { id: 'paint', hi: 'पेंट / इमल्शन', en: 'Paint / Emulsion', unit: 'Litre' },
-        { id: 'other_putai', hi: 'अन्य पुताई सामान', en: 'Other Putai', unit: 'Other' }
+        { id: 'putty', hi: 'वॉल पुट्टी', en: 'Wall Putty', unit: 'Bags', units: ['Bags', 'Kg'] },
+        { id: 'primer', hi: 'प्राइमर', en: 'Primer', unit: 'Litre', units: ['Litre'] },
+        { id: 'paint', hi: 'पेंट / इमल्शन', en: 'Paint / Emulsion', unit: 'Litre', units: ['Litre'] },
+        { id: 'other_putai', hi: 'अन्य पुताई सामान', en: 'Other Putai', unit: 'Other', units: ['Litre', 'Bags', 'Kg', 'Other'] }
       ],
       other: [
-        { id: 'misc', hi: 'विविध (Misc)', en: 'Miscellaneous', unit: 'Other' }
+        { id: 'misc', hi: 'विविध (Misc)', en: 'Miscellaneous', unit: 'Other', units: ['Sq.Ft', 'Pieces / Nos', 'Kg', 'Litre', 'Other'] }
       ]
     };
 
@@ -1181,6 +1196,15 @@
       showSummary: false,
       showLedger: false
     };
+
+    function round3(val) {
+      const n = Number(val) || 0;
+      return Math.round((n + Number.EPSILON) * 1000) / 1000;
+    }
+
+    function fmtNum(val) {
+      return round3(val).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+    }
 
     function todayISO() {
       const d = new Date();
@@ -1253,11 +1277,11 @@
 
       r.id = r.id || (Date.now() + Math.floor(Math.random() * 1000));
       r.type = ['buy', 'return', 'labour'].includes(r.type) ? r.type : 'buy';
-      r.quantity = Number(r.quantity) || 0;
-      r.rate = Number(r.rate) || 0;
+      r.quantity = round3(Number(r.quantity) || 0);
+      r.rate = round3(Number(r.rate) || 0);
       r.total = (r.total !== undefined && r.total !== null && r.total !== '' && !Number.isNaN(Number(r.total)))
-        ? Number(r.total)
-        : (r.type === 'labour' ? r.rate : r.quantity * r.rate);
+        ? round3(Number(r.total))
+        : round3(r.type === 'labour' ? r.rate : r.quantity * r.rate);
       r.date = r.date || todayISO();
       r.details = r.details || '';
       r.remarks = r.remarks || '';
@@ -1409,16 +1433,51 @@
       });
     }
 
-    function onPresetChanged() {
-      const sel = document.getElementById('f-preset');
-      const opt = sel.options[sel.selectedIndex];
-      if (opt && opt.dataset.unit) {
-        const unitSel = document.getElementById('f-unit');
-        if ([...unitSel.options].some(o => o.value === opt.dataset.unit)) {
-          unitSel.value = opt.dataset.unit;
+    function syncUnitsForPreset(preferredUnit) {
+      const cat = document.getElementById('f-category').value;
+      const presetId = document.getElementById('f-preset').value;
+      const unitSel = document.getElementById('f-unit');
+      const presetObj = (PRESETS[cat] || []).find(p => p.id === presetId)
+        || Object.values(PRESETS).flat().find(p => p.id === presetId);
+
+      let allowed = presetObj && Array.isArray(presetObj.units) && presetObj.units.length
+        ? [...presetObj.units]
+        : ALL_UNITS.map(u => u.val);
+
+      if (presetObj && presetObj.unit && !allowed.includes(presetObj.unit)) {
+        allowed.unshift(presetObj.unit);
+      }
+      if (preferredUnit && !allowed.includes(preferredUnit)) {
+        allowed.push(preferredUnit);
+      }
+
+      unitSel.innerHTML = allowed.map(uVal => {
+        const meta = ALL_UNITS.find(u => u.val === uVal);
+        const label = meta ? (state.lang === 'hi' ? meta.hi : `${uVal} (${meta.hi.split(' (')[1] || uVal})`) : uVal;
+        return `<option value="${uVal}">${label}</option>`;
+      }).join('');
+
+      if (preferredUnit && allowed.includes(preferredUnit)) {
+        unitSel.value = preferredUnit;
+      } else if (presetObj && presetObj.unit && allowed.includes(presetObj.unit)) {
+        unitSel.value = presetObj.unit;
+      }
+    }
+
+    function onPresetChanged(preferredUnit) {
+      syncUnitsForPreset(preferredUnit);
+      calcPreview();
+    }
+
+    function clampDecimalInput(el) {
+      if (!el || el.value === '') return;
+      const val = String(el.value);
+      if (val.includes('.')) {
+        const parts = val.split('.');
+        if (parts[1].length > 3) {
+          el.value = String(round3(parseFloat(val)));
         }
       }
-      calcPreview();
     }
 
     function calcPreview() {
@@ -1426,15 +1485,15 @@
       const cat = document.getElementById('f-category').value;
       let total = 0;
       if (type === 'labour') {
-        total = Math.max(0, Number(document.getElementById('f-labour-amt').value) || 0);
+        total = round3(Math.max(0, Number(document.getElementById('f-labour-amt').value) || 0));
       } else if (cat === 'transport') {
-        total = Math.max(0, Number(document.getElementById('f-transport-amt').value) || 0);
+        total = round3(Math.max(0, Number(document.getElementById('f-transport-amt').value) || 0));
       } else {
-        const q = Math.max(0, Number(document.getElementById('f-qty').value) || 0);
-        const r = Math.max(0, Number(document.getElementById('f-rate').value) || 0);
-        total = q * r;
+        const q = round3(Math.max(0, Number(document.getElementById('f-qty').value) || 0));
+        const r = round3(Math.max(0, Number(document.getElementById('f-rate').value) || 0));
+        total = round3(q * r);
       }
-      document.getElementById('f-total-preview').textContent = '₹' + total.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      document.getElementById('f-total-preview').textContent = '₹' + fmtNum(total);
       return total;
     }
 
@@ -1450,7 +1509,7 @@
       let record;
       if (type === 'labour') {
         const contractor = document.getElementById('f-contractor').value.trim() || (CAT_NAMES[category]?.[state.lang] || category);
-        const amt = Math.max(0, Number(document.getElementById('f-labour-amt').value) || 0);
+        const amt = round3(Math.max(0, Number(document.getElementById('f-labour-amt').value) || 0));
         if (amt <= 0) {
           showToast(state.lang === 'hi' ? 'राशि 0 होने पर एंट्री सेव नहीं होगी' : 'Cannot save entry when amount is 0');
           return;
@@ -1475,7 +1534,7 @@
         const presetId = pSel.value;
         const presetName = pSel.options[pSel.selectedIndex]?.textContent || presetId;
         const details = document.getElementById('f-details').value.trim();
-        const amt = Math.max(0, Number(document.getElementById('f-transport-amt').value) || 0);
+        const amt = round3(Math.max(0, Number(document.getElementById('f-transport-amt').value) || 0));
         if (amt <= 0) {
           showToast(state.lang === 'hi' ? 'राशि 0 होने पर एंट्री सेव नहीं होगी' : 'Cannot save entry when amount is 0');
           return;
@@ -1501,33 +1560,24 @@
         const presetName = pSel.options[pSel.selectedIndex]?.textContent || presetId;
         const details = document.getElementById('f-details').value.trim();
         const unit = document.getElementById('f-unit').value;
-        const quantity = Math.max(0, Number(document.getElementById('f-qty').value) || 0);
-        const rate = Math.max(0, Number(document.getElementById('f-rate').value) || 0);
-        const total = quantity * rate;
-        if (quantity <= 0 || rate <= 0 || total <= 0) {
-          showToast(state.lang === 'hi' ? 'Quantity, Rate और Total 0 से अधिक होना चाहिए' : 'Quantity, rate and total must be greater than 0');
+        const quantity = round3(Math.max(0, Number(document.getElementById('f-qty').value) || 0));
+        const rate = round3(Math.max(0, Number(document.getElementById('f-rate').value) || 0));
+        const total = round3(quantity * rate);
+        if (quantity <= 0) {
+          showToast(state.lang === 'hi' ? 'मात्रा 0 से अधिक होनी चाहिए' : 'Quantity must be greater than 0');
           return;
         }
-
-        // Do not allow returning more quantity than the remaining purchased quantity.
         if (type === 'return') {
-          const keyId = canonicalPresetId({ category, presetId, presetName, details });
-          const purchasedQty = state.entries.reduce((sum, e) => {
-            if (e.type !== 'buy' || e.category !== category || canonicalPresetId(e) !== keyId || (e.unit || '') !== (unit || '')) return sum;
-            return sum + (Number(e.quantity) || 0);
-          }, 0);
-          const alreadyReturnedQty = state.entries.reduce((sum, e) => {
-            if (e.type !== 'return' || e.category !== category || canonicalPresetId(e) !== keyId || (e.unit || '') !== (unit || '')) return sum;
-            if (editId && String(e.id) === String(editId)) return sum;
-            return sum + (Number(e.quantity) || 0);
-          }, 0);
-          const remainingQty = Math.max(0, purchasedQty - alreadyReturnedQty);
-          if (quantity > remainingQty + 0.000001) {
-            showToast(state.lang === 'hi'
-              ? `वापसी की मात्रा अधिक है। उपलब्ध मात्रा: ${remainingQty} ${unit}`
-              : `Return quantity is too high. Available quantity: ${remainingQty} ${unit}`);
+          const bought = state.entries.filter(e => e.type === 'buy' && e.category === category && e.presetId === presetId && e.unit === unit && String(e.id) !== String(editId)).reduce((s,e) => s + (Number(e.quantity)||0), 0);
+          const returned = state.entries.filter(e => e.type === 'return' && e.category === category && e.presetId === presetId && e.unit === unit && String(e.id) !== String(editId)).reduce((s,e) => s + (Number(e.quantity)||0), 0);
+          if (quantity > Math.max(0, bought - returned) + 0.000001) {
+            showToast(state.lang === 'hi' ? 'वापसी मात्रा खरीदी गई शेष मात्रा से अधिक नहीं हो सकती' : 'Return quantity cannot exceed remaining purchased quantity');
             return;
           }
+        }
+        if (rate <= 0 || total <= 0) {
+          showToast(state.lang === 'hi' ? 'Rate या Total 0 होने पर एंट्री सेव नहीं होगी' : 'Cannot save entry when rate or total is 0');
+          return;
         }
 
         record = {
@@ -1609,10 +1659,7 @@
           pSel.value = rec.presetId;
         }
         document.getElementById('f-details').value = rec.details || '';
-        const uSel = document.getElementById('f-unit');
-        if (rec.unit && [...uSel.options].some(o => o.value === rec.unit)) {
-          uSel.value = rec.unit;
-        }
+        onPresetChanged(rec.unit || '');
         document.getElementById('f-qty').value = rec.quantity || 0;
         document.getElementById('f-rate').value = rec.rate || 0;
       }
@@ -1648,10 +1695,10 @@
     function saveContract(ev) {
       ev.preventDefault();
       const cat = document.getElementById('c-category').value;
-      const amt = Math.max(0, Number(document.getElementById('c-amount').value) || 0);
+      const amt = round3(Math.max(0, Number(document.getElementById('c-amount').value) || 0));
       const act = document.getElementById('c-action').value;
       if (act === 'add') {
-        state.contracts[cat] = (Number(state.contracts[cat]) || 0) + amt;
+        state.contracts[cat] = round3((Number(state.contracts[cat]) || 0) + amt);
       } else {
         state.contracts[cat] = amt;
       }
@@ -1737,13 +1784,13 @@
         return sum + Math.max(0, agreed - paidCat);
       }, 0);
 
-      document.getElementById('kpi-total').textContent = '₹' + Math.round(totalSpent).toLocaleString('en-IN');
-      document.getElementById('kpi-material').textContent = '₹' + Math.round(netMat).toLocaleString('en-IN');
-      document.getElementById('kpi-material-sub').textContent = `Buy: ₹${Math.round(buySum).toLocaleString('en-IN')} • Ret: -₹${Math.round(retSum).toLocaleString('en-IN')}`;
-      document.getElementById('kpi-transport').textContent = '₹' + Math.round(transportSum).toLocaleString('en-IN');
-      document.getElementById('kpi-paid').textContent = '₹' + Math.round(labourPaid).toLocaleString('en-IN');
-      document.getElementById('kpi-paid-sub').textContent = `Agreed: ₹${Math.round(agreedTotal).toLocaleString('en-IN')}`;
-      document.getElementById('kpi-due').textContent = '₹' + Math.round(dueTotal).toLocaleString('en-IN');
+      document.getElementById('kpi-total').textContent = '₹' + fmtNum(totalSpent);
+      document.getElementById('kpi-material').textContent = '₹' + fmtNum(netMat);
+      document.getElementById('kpi-material-sub').textContent = `Buy: ₹${fmtNum(buySum)} • Ret: -₹${fmtNum(retSum)}`;
+      document.getElementById('kpi-transport').textContent = '₹' + fmtNum(transportSum);
+      document.getElementById('kpi-paid').textContent = '₹' + fmtNum(labourPaid);
+      document.getElementById('kpi-paid-sub').textContent = `Agreed: ₹${fmtNum(agreedTotal)}`;
+      document.getElementById('kpi-due').textContent = '₹' + fmtNum(dueTotal);
     }
 
     function renderContracts() {
@@ -1766,12 +1813,12 @@
           <div class="contract-item">
             <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800;">
               <span>${label}</span>
-              <span>₹${agreed.toLocaleString('en-IN')}</span>
+              <span>₹${fmtNum(agreed)}</span>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
             <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
-              <span style="color:var(--buy);">Paid: ₹${paid.toLocaleString('en-IN')} (${pct}%)</span>
-              <span style="color:var(--ret);">Due: ₹${due.toLocaleString('en-IN')}</span>
+              <span style="color:var(--buy);">Paid: ₹${fmtNum(paid)} (${pct}%)</span>
+              <span style="color:var(--ret);">Due: ₹${fmtNum(due)}</span>
             </div>
           </div>
         `;
@@ -1918,8 +1965,8 @@
           return `
             <div class="summary-tile">
               <div style="font-weight:800;">${it.name}</div>
-              <div style="color:var(--muted); margin-top:4px;">Bought: <b>${it.buyQty}</b> ${it.unit}${it.retQty ? ` • Ret: <span style="color:var(--ret);">-${it.retQty}</span>` : ''}</div>
-              <div style="margin-top:4px; font-weight:800; color:var(--buy);">Net: ${netQ} ${it.unit} • ₹${Math.round(netC).toLocaleString('en-IN')}</div>
+              <div style="color:var(--muted); margin-top:4px;">Bought: <b>${fmtNum(it.buyQty)}</b> ${it.unit}${it.retQty ? ` • Ret: <span style="color:var(--ret);">-${fmtNum(it.retQty)}</span>` : ''}</div>
+              <div style="margin-top:4px; font-weight:800; color:var(--buy);">Net: ${fmtNum(netQ)} ${it.unit} • ₹${fmtNum(netC)}</div>
             </div>
           `;
         }).join('');
@@ -1928,7 +1975,7 @@
           <div class="summary-group">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <span style="font-weight:800; font-size:13px;">${CAT_NAMES[c]?.[state.lang] || c}</span>
-              <span style="font-weight:800; font-size:13px; color:var(--buy);">Net: ₹${Math.round(netCat).toLocaleString('en-IN')}</span>
+              <span style="font-weight:800; font-size:13px; color:var(--buy);">Net: ₹${fmtNum(netCat)}</span>
             </div>
             <div class="summary-items">${tiles}</div>
           </div>
@@ -1961,12 +2008,11 @@
         const amt = Number(e.total) || 0;
         if (e.type === 'return') sRet += amt;
         else if (e.type === 'labour') sLab += amt;
-        else sBuy += amt;
-      });
-      document.getElementById('strip-buy').textContent = '₹' + Math.round(sBuy).toLocaleString('en-IN');
-      document.getElementById('strip-return').textContent = '₹' + Math.round(sRet).toLocaleString('en-IN');
-      document.getElementById('strip-labour').textContent = '₹' + Math.round(sLab).toLocaleString('en-IN');
-      document.getElementById('strip-net').textContent = '₹' + Math.round((sBuy + sLab) - sRet).toLocaleString('en-IN');
+        else sBuy += amt;      });
+      document.getElementById('strip-buy').textContent = '₹' + fmtNum(sBuy);
+      document.getElementById('strip-return').textContent = '₹' + fmtNum(sRet);
+      document.getElementById('strip-labour').textContent = '₹' + fmtNum(sLab);
+      document.getElementById('strip-net').textContent = '₹' + fmtNum((sBuy + sLab) - sRet);
 
       if (!filtered.length) {
         listEl.innerHTML = `<div class="empty-box">${state.lang === 'hi' ? 'कोई एंट्री नहीं मिली। ऊपर फॉर्म से नई एंट्री जोड़ें।' : 'No entries found. Add one using the form above.'}</div>`;
@@ -1983,7 +2029,7 @@
           ? (e.paymentMode || 'Cash')
           : (e.category === 'transport' && (!e.quantity || !e.unit)
               ? `${e.paymentMode || 'Cash'}`
-              : `${e.quantity} ${e.unit} × ₹${e.rate} (${e.paymentMode || 'Cash'})`);
+              : `${fmtNum(e.quantity)} ${e.unit} × ₹${fmtNum(e.rate)} (${e.paymentMode || 'Cash'})`);
 
         return `
           <div class="entry-row">
@@ -1999,7 +2045,7 @@
               <div style="font-size:11px; color:var(--muted); margin-top:2px;">${qtyText}${e.remarks ? ` • <i>${e.remarks}</i>` : ''}</div>
             </div>
             <div style="text-align:right; flex-shrink:0;">
-              <div style="font-size:15px; font-weight:800; color:${amtColor};">${sign}₹${(Number(e.total) || 0).toLocaleString('en-IN')}</div>
+              <div style="font-size:15px; font-weight:800; color:${amtColor};">${sign}₹${fmtNum(e.total)}</div>
               <div class="row-actions">
                 <button type="button" class="btn btn-info-soft" style="padding:5px 8px; font-size:11px;" onclick="editRecord('${e.id}')">Edit</button>
                 <button type="button" class="btn btn-danger-soft" style="padding:5px 8px; font-size:11px;" onclick="deleteRecord('${e.id}')">Del</button>
@@ -2049,31 +2095,24 @@
       }
     });
 
-    async function saveBlobFile(blob, fileName, mimeType) {
+
+    function saveBlobFile(fileName, mimeType, blob) {
       try {
         if (window.Android && typeof window.Android.saveFile === 'function') {
-          const bytes = new Uint8Array(await blob.arrayBuffer());
-          let binary = '';
-          const chunkSize = 0x8000;
-          for (let i = 0; i < bytes.length; i += chunkSize) {
-            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-          }
-          window.Android.saveFile(fileName, mimeType || blob.type || 'application/octet-stream', btoa(binary));
+          const reader = new FileReader();
+          reader.onload = function() {
+            const dataUrl = String(reader.result || '');
+            const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            window.Android.saveFile(fileName, mimeType, base64);
+          };
+          reader.readAsDataURL(blob);
           return true;
         }
-      } catch (err) {
-        console.error('Android file save failed:', err);
-        showToast(state.lang === 'hi' ? 'फ़ाइल सेव नहीं हो सकी। फिर से कोशिश करें।' : 'Could not save file. Please try again.');
-        return false;
-      }
+      } catch (err) { console.warn('Android file save bridge failed', err); }
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      const a = document.createElement('a'); a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       return true;
     }
 
@@ -2085,13 +2124,12 @@
         entries: state.entries,
         contracts: state.contracts
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const fileName = `Dream_Home_v2.5_Backup_${todayISO()}.json`;
-      saveBlobFile(blob, fileName, 'application/json');
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      saveBlobFile(`Dream_Home_v2.5_Backup_${todayISO()}.json`, 'application/json', blob);
       setExportNotice(state.lang === 'hi'
-        ? `JSON बैकअप सेव करने के लिए स्थान चुनें (${state.entries.length} एंट्री)`
-        : `Choose a location to save JSON backup (${state.entries.length} entries)`);
-      showToast(state.lang === 'hi' ? 'बैकअप सेव करने का स्थान चुनें' : 'Choose where to save the backup');
+        ? `JSON बैकअप एक्सपोर्ट हो गया (${state.entries.length} एंट्री)`
+        : `JSON backup exported (${state.entries.length} entries)`);
+      showToast(state.lang === 'hi' ? 'JSON बैकअप डाउनलोड हो गया' : 'JSON backup exported');
     }
 
     function triggerImport() {
@@ -2138,14 +2176,7 @@
     function triggerAutoHTMLAfterConversion(reasonLabel) {
       const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Dream_Home_v2.5_${todayISO()}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveBlobFile(`Dream_Home_v2.5_${todayISO()}.html`, 'text/html;charset=utf-8;', blob);
       setExportNotice(state.lang === 'hi'
         ? `${reasonLabel} के बाद HTML फ़ाइल भी तैयार/डाउनलोड हो गई`
         : `HTML file also generated after ${reasonLabel}`);
@@ -2170,21 +2201,21 @@
         sanitizeCSVText(e.category),
         `"${sanitizeCSVText(e.presetName).replace(/"/g, '""')}"`,
         `"${sanitizeCSVText(e.details).replace(/"/g, '""')}"`,
-        sanitizeCSVText(e.quantity),
+        sanitizeCSVText(round3(e.quantity)),
         `"${sanitizeCSVText(e.unit).replace(/"/g, '""')}"`,
-        sanitizeCSVText(e.rate),
-        sanitizeCSVText(e.total),
+        sanitizeCSVText(round3(e.rate)),
+        sanitizeCSVText(round3(e.total)),
         `"${sanitizeCSVText(e.paymentMode).replace(/"/g, '""')}"`,
         `"${sanitizeCSVText(e.remarks).replace(/"/g, '""')}"`
       ].join(','));
       const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const fileName = `Dream_Home_v2.5_${todayISO()}.csv`;
-      saveBlobFile(blob, fileName, 'text/csv');
+      saveBlobFile(`Dream_Home_v2.5_${todayISO()}.csv`, 'text/csv;charset=utf-8;', blob);
+
       setExportNotice(state.lang === 'hi'
-        ? `CSV सेव करने के लिए स्थान चुनें (${state.entries.length} एंट्री)`
-        : `Choose a location to save CSV (${state.entries.length} entries)`);
-      showToast(state.lang === 'hi' ? 'CSV सेव करने का स्थान चुनें' : 'Choose where to save CSV');
+        ? `CSV एक्सपोर्ट हो गया (${state.entries.length} एंट्री)`
+        : `CSV exported (${state.entries.length} entries)`);
+      showToast(state.lang === 'hi' ? 'CSV फ़ाइल डाउनलोड हो गई' : 'CSV file downloaded');
     }
 
     function setExportNotice(msg) {
@@ -2199,9 +2230,15 @@
     function downloadHTMLSnapshot() {
       const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
-      const fileName = `Dream_Home_v2.5_${todayISO()}.html`;
-      saveBlobFile(blob, fileName, 'text/html');
-      showToast(state.lang === 'hi' ? 'HTML सेव करने का स्थान चुनें' : 'Choose where to save HTML');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Dream_Home_v2.5_${todayISO()}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(state.lang === 'hi' ? 'HTML फ़ाइल डाउनलोड हो गई' : 'HTML file downloaded');
     }
 
     function resetEverything() {
